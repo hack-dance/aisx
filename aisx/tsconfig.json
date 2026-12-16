@@ -1,6 +1,6 @@
 {
   "extends": "./aisx.json",
-  "include": ["src/index.ts", "src/jsx-dev-runtime/index.ts", "src/global.d.ts"],
+  "include": ["src/index.ts", "src/jsx-dev-runtime/index.ts", "src/global.d.ts", "src/strict/index.ts"],
   "exclude": ["dist", "build", "node_modules"],
   "compilerOptions": {
     "baseUrl": ".",

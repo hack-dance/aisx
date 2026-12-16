@@ -57,6 +57,26 @@ console.log(prompt) // <example label="category">Equipment</example>
 - Use `await renderAsync(element)` when a component or attribute might load data. Independent promises keep their order in the output.
 - Tags such as `<system>` and `<user>` produce literal tags in a string. **Role messages and adapters are coming in 0.1.0.** For now, pass the string to your provider using its own message format.
 
+## Strict rendering
+
+For prompts that must fail if a section is missing, use the strict runtime in each prompt file. It requires TypeScript 5.1 or newer for JSX components that return strings or promises.
+
+```tsx
+/** @jsxImportSource aisx/strict */
+import { render } from "aisx/strict"
+
+async function Count() {
+  return <context total={Promise.resolve(3)}>Results</context>
+}
+
+const prompt = <system><Count /></system>
+render(prompt).then(console.log, error => console.error(error.message))
+```
+
+Strict JSX builds a prompt. Its own `render` runs the components and returns a promise. Handle rejections before sending anything. A rejected attribute reports `aisx: context.total failed`. An exception inside a component reports `aisx: Count.render failed`. These messages leave out values and the original exception. Use static tag and prop names.
+
+Strict tags accept text, numbers, nested prompts, arrays and promises as children. They omit nulls and booleans, keep zero and preserve the strings they receive. Attributes accept strings, numbers, booleans and promises for those values. Pass structured data through a typed component first. Values are still unescaped. Keep strict and legacy components in separate trees.
+
 ## Migrating from 0.0.4
 
 The automatic runtime now keeps `jsx`, `jsxs` and `Fragment` local to the module. If you previously accessed these names on `globalThis`, import them from `aisx/jsx-runtime` instead. The optional `aisx/global` and `aisx/types` declarations remain available.

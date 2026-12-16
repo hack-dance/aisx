@@ -51,6 +51,15 @@
       ],
       "tsconfig/aisx": [
         "dist/tsconfig/aisx.json"
+      ],
+      "strict": [
+        "dist/strict/index.d.ts"
+      ],
+      "strict/jsx-runtime": [
+        "dist/strict/jsx-runtime.d.ts"
+      ],
+      "strict/jsx-dev-runtime": [
+        "dist/strict/jsx-runtime.d.ts"
       ]
     }
   },
@@ -118,7 +127,37 @@
       }
     },
     "./tsconfig/aisx": "./dist/tsconfig/aisx.json",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./strict": {
+      "import": {
+        "types": "./dist/strict/index.d.ts",
+        "default": "./dist/strict/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/strict/index.d.ts",
+        "default": "./dist/cjs/strict/index.js"
+      }
+    },
+    "./strict/jsx-runtime": {
+      "import": {
+        "types": "./dist/strict/jsx-runtime.d.ts",
+        "default": "./dist/strict/jsx-runtime.js"
+      },
+      "require": {
+        "types": "./dist/cjs/strict/jsx-runtime.d.ts",
+        "default": "./dist/cjs/strict/jsx-runtime.js"
+      }
+    },
+    "./strict/jsx-dev-runtime": {
+      "import": {
+        "types": "./dist/strict/jsx-runtime.d.ts",
+        "default": "./dist/strict/jsx-runtime.js"
+      },
+      "require": {
+        "types": "./dist/cjs/strict/jsx-runtime.d.ts",
+        "default": "./dist/cjs/strict/jsx-runtime.js"
+      }
+    }
   },
   "scripts": {
     "build": "bun ./build.ts",
