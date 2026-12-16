@@ -48,3 +48,12 @@ test("the adapter rejects invalid roles and content without logging inputs", () 
   // @ts-expect-error text only
   throws(() => toModelMessages([{ role: "user", content: {} }]), /toModelMessages.content failed/)
 })
+
+test("a message request requires a prompt with at least one role", async () => {
+  for (const input of [null, false, undefined, [<user />]]) {
+    // @ts-expect-error the root must be a strict prompt
+    await rejects(renderMessages(input), { message: "aisx: messages.prompt failed" })
+  }
+  await rejects(renderMessages(<></>), { message: "aisx: messages.role failed" })
+  throws(() => toModelMessages(new Array(2)), /toModelMessages.role failed/)
+})

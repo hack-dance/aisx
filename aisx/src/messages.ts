@@ -1,6 +1,6 @@
 import type { Message } from "./strict/jsx-runtime.js"
 
-export { renderMessages, type Message } from "./strict/jsx-runtime.js"
+export { renderMessages, type Message, type Prompt, type RenderOptions } from "./strict/jsx-runtime.js"
 
 /** Text-only input compatible with AI SDK model messages. */
 export type TextModelMessage =
@@ -10,7 +10,7 @@ export type TextModelMessage =
 /** Keep system instructions as text and convert turns to text parts. */
 export function toModelMessages(messages: readonly Message[]): TextModelMessage[] {
   if (!Array.isArray(messages)) throw new Error("aisx: toModelMessages.messages failed")
-  return messages.map(message => {
+  return Array.from(messages, message => {
     let field = "role"
     try {
       const role = message.role

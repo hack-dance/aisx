@@ -251,5 +251,10 @@ async function collect(input: unknown, options: RenderOptions): Promise<Message[
 
 /** Collect ordered top-level roles without parsing the rendered text. */
 export async function renderMessages(prompt: Prompt, options: RenderOptions = {}): Promise<Message[]> {
-  return collect(prompt, settings(options))
+  if (!prompt || typeof prompt !== "object" || Array.isArray(prompt)) {
+    throw failure("messages", "prompt")
+  }
+  const messages = await collect(prompt, settings(options))
+  if (messages.length === 0) throw failure("messages", "role")
+  return messages
 }
