@@ -1,5 +1,5 @@
 /** @jsxImportSource aisx */
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "./runner"
 
 import { AsyncExample } from "./async-component.aisx"
 

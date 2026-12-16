@@ -4,9 +4,8 @@
  * @packageDocumentation
  */
 
-export * from "./jsx-runtime"
-export * from "./jsx-runtime/types"
+export * from "./jsx-runtime/index.js"
 
-import aisx from "./jsx-runtime"
+import aisx from "./jsx-runtime/index.js"
 
 export default aisx

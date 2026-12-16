@@ -7,7 +7,7 @@ import type {
   AsyncContext,
   Child,
   Children
-} from "./types"
+} from "./types.js"
 
 /**
  * AisxError types
@@ -71,7 +71,7 @@ class AisxError extends Error {
  * @returns True if the Promise is pending, false otherwise
  */
 const isPending = (p: Promise<unknown>) => {
-  const temp = {} as any
+  const temp = {}
   return Promise.race([p, temp]).then(
     v => v === temp,
     () => false
@@ -568,7 +568,7 @@ function jsx<P extends BaseProps>(
       }
 
       // Handle children props
-      const propsChildren = (props as any)?.children
+      const propsChildren = props?.children
       if (propsChildren) {
         if (Array.isArray(propsChildren)) {
           const hasAsyncChildren = propsChildren.some(

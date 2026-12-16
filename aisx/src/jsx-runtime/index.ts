@@ -1,27 +1,26 @@
-import { BaseProps, Component, Children } from ".."
-import { Fragment, jsx, jsxs } from "./jsx-runtime"
-import { JSXFunction, RenderTreeContext } from "./types"
+import type { BaseProps, Component, Children } from "./types.js"
+import { Fragment, jsx, jsxs } from "./jsx-runtime.js"
+import { JSXFunction, RenderTreeContext } from "./types.js"
 
+/* eslint-disable no-var -- Ambient global properties must merge across ESM and CommonJS. */
 declare global {
-  let jsx: JSXFunction
-  let jsxs: JSXFunction
-  let Fragment: string | Component<BaseProps>
+  var jsx: JSXFunction
+  var jsxs: JSXFunction
+  var Fragment: string | Component<BaseProps>
 }
+/* eslint-enable no-var */
 
 // Register JSX runtime globally
 if (typeof globalThis !== "undefined") {
-  //@ts-expect-error - globalThis is not typed
   globalThis.jsx = jsx
-  //@ts-expect-error - globalThis is not typed
   globalThis.jsxs = jsxs
-  //@ts-expect-error - globalThis is not typed
   globalThis.Fragment = Fragment
 }
 
-export { jsx as jsxDEV } from "./jsx-runtime"
+export { jsx as jsxDEV } from "./jsx-runtime.js"
 export { jsx, jsxs, Fragment }
 
-export * from "./types"
+export * from "./types.js"
 
 const defaultContext: RenderTreeContext = {
   isRoot: true,
@@ -71,3 +70,14 @@ export default (function aisx() {
     Fragment
   }
 })()
+
+// Automatic JSX resolution looks for JSX on the runtime module.
+export declare namespace JSX {
+  export interface IntrinsicElements {
+    [tag: string]: BaseProps
+  }
+  export type Element = string | Promise<string>
+  export interface ElementChildrenAttribute {
+    children: Children
+  }
+}

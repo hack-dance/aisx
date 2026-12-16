@@ -1,361 +1,61 @@
-# aisx Setup Guide
+# Set up aisx
 
-This guide covers how to set up aisx in different environments.
+Install with `npm i aisx`, `bun add aisx` or `pnpm add aisx`. Use [the runnable example](./README.md) to check both synchronous and asynchronous rendering. No postinstall script or configuration generator runs.
 
-## Recommended Setup (Standalone)
+## Existing TypeScript or React project
 
-For projects that don't use React or other JSX libraries, this is the simplest and most reliable setup.
+Use a TSX file such as `prompt.aisx.tsx`. Put `/** @jsxImportSource aisx */` above the imports. The pragma selects the JSX runtime and types for that file. Leave your project's JSX settings alone. Keep React elements in their own files and pass plain data to the prompt.
 
-### Basic TypeScript and Bun Setup
+Use an automatic JSX transform that honors the pragma. Node does not run TSX directly. The README shows how to compile a single file without editing your project config. For a bundler, let the existing build handle TSX.
 
-1. Install the package:
+## Optional project-wide setup
 
-   ```bash
-   # Using npm
-   npm install aisx
-   
-   # Using yarn
-   yarn add aisx
-   
-   # Using pnpm
-   pnpm add aisx
-   
-   # Using bun
-   bun add aisx
-   ```
+Only use this for projects where **all** JSX is meant for aisx. With the following `tsconfig.json`, prompts can omit the pragma.
 
-2. Configure `tsconfig.json` by extending aisx's provided configuration:
-
-   ```json
-   {
-     "extends": "aisx/tsconfig/aisx",
-     "compilerOptions": {
-       // Your additional compiler options
-       "moduleResolution": "bundler",
-       "target": "ESNext",
-       "module": "ESNext",
-       "allowImportingTsExtensions": true,
-       "noEmit": true
-     },
-     "include": [
-       "./**/*.ts",
-       "./**/*.tsx"
-     ]
-   }
-   ```
-
-3. Create a type declaration file `aisx.d.ts` to ensure TypeScript recognizes aisx JSX:
-
-   ```typescript
-   /// <reference types="aisx/types/global" />
-   ```
-
-4. For Bun users, add the following to your `bunfig.toml`:
-
-   ```toml
-   # JSX settings for aisx files
-   jsxImportSource = "aisx"
-   
-   # File-specific loaders
-   [loader]
-   ".tsx" = "tsx"
-   ".aisx.tsx" = "tsx"
-   ".aisx.test.tsx" = "tsx"
-   ```
-
-5. Create a `.aisx.tsx` file:
-
-   ```tsx
-   /** @jsxImportSource aisx */
-   
-   import aisx from "aisx"
-   
-   export function Greeting(props: { name: string }) {
-     return (
-       <greeting>
-         Hello, {props.name}!
-       </greeting>
-     )
-   }
-   ```
-
-6. Import and use it:
-
-   ```ts
-   import { Greeting } from "./greeting.aisx.tsx"
-   
-   // Function call approach (simplest)
-   const greeting = Greeting({ name: "world" })
-   console.log(greeting)
-   
-   // JSX approach (requires JSX support in your project)
-   import aisx from "aisx"
-   
-   // For regular components
-   const jsxGreeting = <Greeting name="world" />
-   console.log(jsxGreeting)
-   
-   // For async components
-   const asyncResult = await aisx.render(<AsyncComponent prop="value" />)
-   console.log(asyncResult)
-   ```
-
-### Pragma-Based Setup
-
-If you prefer not to modify global TypeScript settings, you can use a JSX pragma at the top of each aisx file:
-
-```tsx
-/** @jsxImportSource aisx */
-
-export function Greeting(props: { name: string }) {
-  return (
-    <greeting>
-      Hello, {props.name}!
-    </greeting>
-  )
-}
-```
-
-## Working with Async Components
-
-aisx fully supports async components, which are particularly useful for dynamic content generation:
-
-```tsx
-/** @jsxImportSource aisx */
-
-// Async component that fetches data
-export async function DynamicPrompt(props: { userId: string }) {
-  const userData = await fetchUserData(props.userId)
-  
-  return (
-    <instruction>
-      You are assisting {userData.name} who is interested in {userData.interests.join(', ')}.
-      Please tailor your responses accordingly.
-    </instruction>
-  )
-}
-
-// Usage options:
-// 1. Await the JSX expression
-const dynamicPrompt = await <DynamicPrompt userId="123" />
-
-// 2. Use the render function (recommended for complex cases)
-import aisx from "aisx"
-const renderedPrompt = await aisx.render(<DynamicPrompt userId="123" />)
-
-// 3. Direct function call (returns a Promise)
-const directPrompt = await DynamicPrompt({ userId: "123" })
-```
-
-## Mixed Environment Setups (Not Recommended)
-
-Running aisx alongside React in the same project is not recommended due to JSX runtime conflicts. However, if you must do this, the following configurations might help.
-
-### File-Specific JSX Configuration
-
-1. Create `tsconfig.aisx.json`:
-
-   ```json
-   {
-     "extends": "./tsconfig.json",
-     "compilerOptions": {
-       "jsx": "react-jsx",
-       "jsxImportSource": "aisx"
-     },
-     "include": ["**/*.aisx.tsx"]
-   }
-   ```
-
-2. Configure your build tool to use the appropriate tsconfig for each file type.
-
-### Next.js Setup
-
-For Next.js, configure aisx in your `next.config.js`:
-
-```js
-/** @type {import('next').NextConfig} */
-const nextConfig = {
-  webpack: (config, { isServer }) => {
-    // Add .aisx.tsx support
-    config.module.rules.push({
-      test: /\.aisx\.tsx$/,
-      use: {
-        loader: 'babel-loader',
-        options: {
-          presets: ['next/babel'],
-          plugins: [
-            ['@babel/plugin-transform-react-jsx', {
-              runtime: 'automatic',
-              importSource: 'aisx'
-            }]
-          ]
-        }
-      }
-    });
-    
-    return config;
-  }
-};
-
-module.exports = nextConfig;
-```
-
-### Vite Setup
-
-For Vite, create a plugin in `vite.config.ts`:
-
-```ts
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import { createFilter } from '@rollup/pluginutils';
-
-export default defineConfig({
-  plugins: [
-    // Regular React plugin for .tsx files
-    react(),
-    
-    // Custom plugin for .aisx.tsx files
-    {
-      name: 'vite-plugin-aisx',
-      transform(code, id) {
-        const filter = createFilter('**/*.aisx.tsx');
-        if (filter(id)) {
-          return {
-            code,
-            map: null,
-            customTransformCache: {
-              jsx: 'automatic',
-              jsxImportSource: 'aisx'
-            }
-          };
-        }
-      }
-    }
-  ]
-});
-```
-
-## Customizing JSX Elements
-
-aisx allows you to define custom JSX elements by extending the JSX namespace in your declaration files:
-
-```typescript
-// custom.d.ts
-declare namespace JSX {
-  interface IntrinsicElements {
-    // Add your custom elements
-    custom_element: Record<string, unknown>
-    another_element: {
-      required_prop: string
-      optional_prop?: number
-    }
+```json
+{
+  "extends": "aisx/tsconfig/aisx",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "aisx",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "target": "ESNext",
+    "strict": true,
+    "noEmit": true
   }
 }
 ```
 
-## Common Patterns and Best Practices
+The preset supplies the two JSX settings for TypeScript. Repeat them locally for Bun, which can fall back to React if it reads them only through `extends`. Run `bun prompt.aisx.tsx` directly. No `bunfig.toml` is needed. For a Bun-only project that already selects the JSX runtime in `bunfig.toml`, the corresponding settings are:
 
-### Fragment Usage
-
-When you need to return multiple elements without a wrapper:
-
-```tsx
-import aisx from "aisx"
-
-export function MultipleElements() {
-  return (
-    <aisx.Fragment>
-      <first_element>First content</first_element>
-      <second_element>Second content</second_element>
-    </aisx.Fragment>
-  )
-}
+```toml
+jsx = "react-jsx"
+jsxImportSource = "aisx"
 ```
 
-### Component Composition
+TypeScript reads the tsconfig or file pragma, not bunfig. Legacy projects can opt into the global JSX namespace with `/// <reference types="aisx/types" />` or `import type {} from "aisx/global"` in a declaration file. The automatic runtime supplies scoped types without that import.
 
-Build complex templates through composition:
+## Checking the output
+
+Compare the entire string in tests, including whitespace and punctuation. Await the result before comparing. A fragment combines siblings without adding a wrapper.
 
 ```tsx
-function Header({ title }: { title: string }) {
-  return <header>{title}</header>
-}
+/** @jsxImportSource aisx */
+import { renderAsync } from "aisx"
 
-function Body({ content }: { content: string }) {
-  return <body>{content}</body>
+async function check() {
+  const output = await renderAsync(<><task>Classify</task><limit>3</limit></>)
+  if (output !== "<task>Classify</task><limit>3</limit>") {
+    throw new Error("Unexpected prompt output")
+  }
 }
-
-export function Document({ title, content }: { title: string; content: string }) {
-  return (
-    <document>
-      <Header title={title} />
-      <Body content={content} />
-    </document>
-  )
-}
+check()
 ```
 
 ## Troubleshooting
 
-### Common Issues
-
-1. **JSX transpilation errors**: Ensure your build system is correctly configured to process .aisx.tsx files.
-
-2. **Wrong JSX runtime used**: Check that the `jsxImportSource` is correctly set to "aisx" for .aisx.tsx files.
-
-3. **Type errors with JSX**: Add reference directives to your declaration file:
-
-   ```ts
-   /// <reference types="aisx" />
-   /// <reference types="aisx/types/global" />
-   ```
-
-4. **Async component issues**: Make sure you're properly awaiting the result when using async components.
-
-   ```ts
-   // Correct
-   const result = await <AsyncComponent />
-   // or
-   const result = await aisx.render(<AsyncComponent />)
-   
-   // Incorrect - this will return a Promise
-   const result = <AsyncComponent />
-   ```
-
-### Environment-Specific Solutions
-
-#### Node.js without TypeScript
-
-If you're using Node.js without TypeScript, you'll need a transpiler like Babel:
-
-```js
-// babel.config.js
-module.exports = {
-  presets: ['@babel/preset-env'],
-  plugins: [
-    ['@babel/plugin-transform-react-jsx', {
-      runtime: 'automatic',
-      importSource: 'aisx'
-    }]
-  ]
-};
-```
-
-#### Deno
-
-For Deno, use the JSX pragma:
-
-```tsx
-/** @jsxImportSource aisx */
-
-export function Template() {
-  return <div>Hello from Deno</div>;
-}
-```
-
-## Additional Resources
-
-For more information and examples, please see:
-- The main [README.md](./README.md)
-- The [examples](./examples) directory
-- The [tests](./tests) directory for more complex usage patterns
+- **React is missing.** Check the pragma, the TSX extension and the automatic JSX transform. For Bun without a pragma, check the local JSX settings.
+- **Unknown JSX types.** Use a recent TypeScript 5 release with Node16, NodeNext or bundler resolution. Restart the TypeScript server after upgrading.
+- **A section is missing.** Check for rejected promises, load required data before rendering, and await asynchronous output. The legacy runtime can also omit a single numeric zero. Convert it to a string when it matters.
+- **Formatting changed.** Compare the raw bytes before changing a prompt. Legacy formatting normalizes spaces and line breaks and can remove commas. See [migration notes](./README.md#migrating-from-004).
