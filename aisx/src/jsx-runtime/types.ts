@@ -59,7 +59,7 @@ export type TypedBaseProps<T extends Record<string, unknown> = Record<string, ne
 /**
  * Component type definition
  */
-export type Component<P extends BaseProps = BaseProps> = (props: P) => string | Promise<string>
+export type Component<P extends object = BaseProps> = (props: P) => string | Promise<string>
 
 /**
  * Children type definition

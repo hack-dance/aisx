@@ -9,7 +9,7 @@
     "lint:check": "cd aisx && bun run lint:check",
     "lint:fix": "cd aisx && bun run lint:fix",
     "typecheck": "tsc -p aisx --noEmit",
-    "test:node": "tsc -p tests && TSX_TSCONFIG_PATH=tests/tsconfig.json node --import tsx --test tests/src/*.test.ts tests/src/*.test.tsx",
+    "test:node": "tsc -p tests && tsc -p tests/contracts && TSX_TSCONFIG_PATH=tests/tsconfig.json node --import tsx --test tests/contracts/*.test.ts tests/src/*.test.ts tests/src/*.test.tsx",
     "publint": "publint aisx --strict",
     "attw": "attw --pack aisx"
   },
