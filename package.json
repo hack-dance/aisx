@@ -10,10 +10,12 @@
     "lint:fix": "cd aisx && bun run lint:fix",
     "typecheck": "tsc -p aisx --noEmit",
     "test:node": "tsc -p tests && tsc -p tests/contracts && TSX_TSCONFIG_PATH=tests/tsconfig.json node --import tsx --test tests/contracts/*.test.ts tests/contracts/*.test.tsx tests/src/*.test.ts tests/src/*.test.tsx",
+    "compat": "node compat/check.mjs && bun compat/check.mjs",
     "publint": "publint aisx --strict",
     "attw": "attw --pack aisx"
   },
   "devDependencies": {
+    "aisx-legacy": "https://registry.npmjs.org/aisx/-/aisx-0.0.4.tgz",
     "@arethetypeswrong/cli": "0.18.6",
     "@eslint/js": "^9.23.0",
     "@ianvs/prettier-plugin-sort-imports": "^4.4.1",
