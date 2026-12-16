@@ -59,3 +59,9 @@ check()
 - **Unknown JSX types.** Use a recent TypeScript 5 release with Node16, NodeNext or bundler resolution. Restart the TypeScript server after upgrading.
 - **A section is missing.** Check for rejected promises, load required data before rendering, and await asynchronous output. The legacy runtime can also omit a single numeric zero. Convert it to a string when it matters.
 - **Formatting changed.** Compare the raw bytes before changing a prompt. Legacy formatting normalizes spaces and line breaks and can remove commas. See [migration notes](./README.md#migrating-from-004).
+
+## Editors and other runtimes
+
+Open `.aisx.tsx` as TypeScript React in VS Code, Cursor or Zed. Use the TypeScript language server with TypeScript 5.1 or newer for strict async components. No custom plugin is needed. Start a tag to see the five named suggestions, or type a space after a custom component name to see its props. If the editor suggests HTML tags in a prompt file, check the import source and the active TypeScript project.
+
+The library includes ESM and CommonJS builds. Deno can load the ESM package from an npm install. For a browser or worker, compile TSX with the automatic transform and bundle for the target. For example, with esbuild installed, use `esbuild prompt.aisx.tsx --jsx=automatic --bundle --platform=browser --format=esm --outfile=prompt.js`. The runtime needs no Node built-ins. Keep provider credentials on the server.
