@@ -55,7 +55,7 @@ console.log(prompt) // <example label="category">Equipment</example>
 
 - A synchronous JSX expression returns a string. `render(element)` also accepts fragments and may return a promise when content is asynchronous.
 - Use `await renderAsync(element)` when a component or attribute might load data. Independent promises keep their order in the output.
-- Tags such as `<system>` and `<user>` produce literal tags in a string. **Role messages and adapters are coming in 0.1.0.** For now, pass the string to your provider using its own message format.
+- Tags such as `<system>` and `<user>` produce literal tags in a string. For role-tagged arrays, see [Messages](#messages).
 
 ## Strict rendering
 
@@ -93,6 +93,29 @@ render(prompt, { escape: "xml", whitespace: "preserve" }).then(console.log)
 Only use `Raw` for a trusted markup string. It bypasses both options. Treat documents as data and keep instructions separate. Escaping protects tag boundaries but cannot prevent a model from following instructions in the text.
 
 Use string expressions for paragraphs because a JSX compiler can fold literal whitespace. With `whitespace: "collapse"` each run of whitespace within a text value becomes one space. Attributes and commas stay intact.
+
+## Messages
+
+Use strict JSX and `renderMessages` to get ordered `{ role, content }` records. The outer roles come from the JSX tree. Text that looks like a tag stays inside its original message.
+
+```tsx
+/** @jsxImportSource aisx/strict */
+import { renderMessages, toModelMessages } from "aisx/messages"
+
+const turns = (
+  <>
+    <system>Extract the product name.</system>
+    <user><context>{"Lamp & stand"}</context></user>
+  </>
+)
+renderMessages(turns, { escape: "xml" }).then(messages => {
+  console.log(JSON.stringify(toModelMessages(messages)))
+})
+```
+
+Use one or more top-level `system`, `user` or `assistant` tags, optionally inside fragments and components. Put attributes on inner tags. Nested tags stay in the content. A failed component rejects the request.
+
+The optional `toModelMessages` adapter keeps system text and wraps user and assistant text in AI SDK text parts. It requires no SDK dependency. It supports text only.
 
 ## Migrating from 0.0.4
 

@@ -119,7 +119,7 @@ async function content(input: unknown, name: string, options: RenderOptions): Pr
   throw failure(name, "children")
 }
 
-async function evaluatePrompt(value: object, parent: string, options: RenderOptions): Promise<string> {
+async function resolveNode(value: object, parent: string) {
   const { tag, prepared } = await checked(parent, "children", async () => {
     const { tag, pending } = (value as Prompt)[node]
     return { tag, prepared: await pending }
@@ -133,7 +133,7 @@ async function evaluatePrompt(value: object, parent: string, options: RenderOpti
     }
     const literal = prepared.entries.find(entry => entry.field === "children")?.raw
     if (typeof literal !== "string") throw failure("Raw", "children")
-    return literal
+    return { kind: "raw", literal } as const
   }
   const component = typeof tag === "function"
   const valid = component || tag === Fragment || (typeof tag === "string" && identifier.test(tag))
@@ -144,9 +144,19 @@ async function evaluatePrompt(value: object, parent: string, options: RenderOpti
   if (component) {
     const values = Object.fromEntries(entries.map(({ field, raw }) => [field, raw]))
     const result = await checked(name, "render", () => resolveChildren(tag(values as never)))
-    return content(result, name, options)
+    return { kind: "component", name, children: result } as const
   }
-  const body = await content(entries.find(entry => entry.field === "children")?.value, name, options)
+  const children = entries.find(entry => entry.field === "children")?.value
+  return { kind: "tag", tag, name, entries, children } as const
+}
+
+async function evaluatePrompt(value: object, parent: string, options: RenderOptions): Promise<string> {
+  const section = await resolveNode(value, parent)
+  if (section.kind === "raw") return section.literal
+  const { name, children } = section
+  const body = await content(children, name, options)
+  if (section.kind === "component") return body
+  const { tag, entries } = section
   if (tag === Fragment) return body
   const attrs = entries.map(({ field: key, value }) =>
     key === "children" ? "" : attribute(name, key, value, options)
@@ -183,8 +193,7 @@ export function jsx<P extends object>(
 /** Automatic runtime entry points for siblings and development builds. */
 export { jsx as jsxs, jsx as jsxDEV }
 
-/** Render a strict prompt, rejecting on invalid input or component failure. */
-export async function render(prompt: Prompt, options: RenderOptions = {}): Promise<string> {
+function settings(options: RenderOptions): RenderOptions {
   let field = "options"
   let escape: RenderOptions["escape"]
   let whitespace: RenderOptions["whitespace"]
@@ -204,5 +213,48 @@ export async function render(prompt: Prompt, options: RenderOptions = {}): Promi
   if (whitespace === undefined) whitespace = "preserve"
   if (escape !== "none" && escape !== "xml") throw failure("render", "escape")
   if (whitespace !== "preserve" && whitespace !== "collapse") throw failure("render", "whitespace")
-  return evaluatePrompt(prompt, "Prompt", { escape, whitespace })
+  return { escape, whitespace }
+}
+
+/** Render a strict prompt, rejecting on invalid input or component failure. */
+export async function render(prompt: Prompt, options: RenderOptions = {}): Promise<string> {
+  return evaluatePrompt(prompt, "Prompt", settings(options))
+}
+
+/** One text message with a role defined by its outer JSX tag. */
+export interface Message {
+  role: "system" | "user" | "assistant"
+  content: string
+}
+
+async function collect(input: unknown, options: RenderOptions): Promise<Message[]> {
+  if (input == null || typeof input === "boolean") return []
+  if (Array.isArray(input)) {
+    return (await Promise.all(input.map(child => collect(child, options)))).flat()
+  }
+  if (typeof input !== "object") throw failure("messages", "role")
+  const section = await resolveNode(input, "messages")
+  if (section.kind === "raw") throw failure("messages", "role")
+  if (section.kind === "component") return collect(section.children, options)
+  const { tag, entries, children } = section
+  if (tag === Fragment) return collect(children, options)
+  if (tag !== "system" && tag !== "user" && tag !== "assistant") {
+    throw failure("messages", "role")
+  }
+  for (const { field } of entries) {
+    if (field !== "children" && field !== "key" && field !== "ref") {
+      throw failure(tag, identifier.test(field) ? field : "attribute")
+    }
+  }
+  return [{ role: tag, content: await content(children, tag, options) }]
+}
+
+/** Collect ordered top-level roles without parsing the rendered text. */
+export async function renderMessages(prompt: Prompt, options: RenderOptions = {}): Promise<Message[]> {
+  if (!prompt || typeof prompt !== "object" || Array.isArray(prompt)) {
+    throw failure("messages", "prompt")
+  }
+  const messages = await collect(prompt, settings(options))
+  if (messages.length === 0) throw failure("messages", "role")
+  return messages
 }
