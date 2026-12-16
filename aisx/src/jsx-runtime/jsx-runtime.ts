@@ -257,6 +257,9 @@ const stringifyValue = async (
 }
 
 const formataisx = (str: string) => {
+  // Short, already formatted strings need none of the replacements below.
+  // Large strings keep the original path to avoid a second full scan.
+  if (str.length < 4096 && !/(^\s|\s$|,|[^\S ]| {2}| >|> | <)/.test(str)) return str
   return str
     .trim()
     .replace(/>\s*,\s*</g, "><")
@@ -445,8 +448,17 @@ function createChildNode(child: Child, parentNode: RenderNode, index?: number): 
 function jsx<P extends object = BaseProps>(
   tag: string | Component<P>,
   props: P | null,
-  context: RenderTreeContext = { isRoot: true, depth: 0 }
+  context?: RenderTreeContext
 ): string | Promise<string> {
+  // Preserve the legacy property reads, including for getters. A plain string
+  // child needs no tree unless a caller supplied a context to inspect it.
+  const baseProps = props as BaseProps | null
+  const inspect = context === undefined && typeof tag === "string" && tag !== Fragment
+  const child = inspect && baseProps?.children ? baseProps.children : undefined
+  if (inspect && typeof child === "string") {
+    return intrinsic(tag, baseProps as BasePropsWithChildren)
+  }
+  context ??= { isRoot: true, depth: 0 }
   let hasPromise = false
   let result: string | Promise<string>
 
@@ -459,8 +471,9 @@ function jsx<P extends object = BaseProps>(
     context.parent.childNodes.push(currentNode)
   }
 
-  const baseProps = props as BaseProps | null
-  if (baseProps?.children) {
+  if (inspect) {
+    if (child) addChildren(currentNode, child)
+  } else if (baseProps?.children) {
     addChildren(currentNode, baseProps.children)
   }
 
@@ -644,7 +657,14 @@ function jsx<P extends object = BaseProps>(
     return formataisx(childrenArray.map(child => String(child)).join(""))
   }
 
-  const propsWithDefaults = (props ?? {}) as BasePropsWithChildren
+  return intrinsic(tag, (props ?? {}) as BasePropsWithChildren, childContext)
+}
+
+function intrinsic(
+  tag: string,
+  propsWithDefaults: BasePropsWithChildren,
+  context?: RenderTreeContext
+): string | Promise<string> {
   const { children: propChildren, ...propAttrs } = propsWithDefaults
 
   const attrsEntries = Object.entries(propAttrs).filter(
@@ -657,8 +677,11 @@ function jsx<P extends object = BaseProps>(
     (Array.isArray(propChildren) && propChildren.some(child => child instanceof Promise))
 
   if (hasPromiseAttrs || hasPromiseChildren) {
-    hasPromise = true
-    currentNode.hasPromises = true
+    const childContext = context ?? {
+      isRoot: false,
+      parent: childToRenderNode(tag, propsWithDefaults, {})
+    }
+    if (childContext.parent) childContext.parent.hasPromises = true
 
     // Observe rejections now. Consume the original promises after the attributes
     // so the legacy formatting and ordering stay unchanged.
@@ -719,15 +742,14 @@ function jsx<P extends object = BaseProps>(
     )
   }
 
-  const attrs = attrsEntries
-    .map(([k, v]) => {
-      if (typeof v === "boolean") {
-        return v ? ` ${k}` : ""
-      }
-      return ` ${k}="${String(v)}"`
-    })
-    .filter(Boolean)
-    .join("")
+  let attrs = ""
+  for (const [key, value] of attrsEntries) {
+    if (typeof value === "boolean") {
+      if (value) attrs += " " + key
+    } else {
+      attrs += " " + key + '="' + String(value) + '"'
+    }
+  }
 
   const content = propChildren ? String(propChildren) : ""
   return formataisx(`<${tag}${attrs}>${content}</${tag}>`)
