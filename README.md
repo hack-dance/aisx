@@ -64,6 +64,8 @@ This setup is ideal for projects that don't use React or other JSX libraries.
    {
      "extends": "aisx/tsconfig/aisx",
      "compilerOptions": {
+       "jsx": "react-jsx",
+       "jsxImportSource": "aisx",
        "module": "ESNext",
        "moduleResolution": "bundler",
        "noEmit": true
@@ -71,7 +73,7 @@ This setup is ideal for projects that don't use React or other JSX libraries.
    }
    ```
 
-   The preset sets `jsx` to `"react-jsx"` and `jsxImportSource` to `"aisx"`. TypeScript loads the JSX types from `aisx/jsx-runtime` automatically. Bun reads the same tsconfig.
+   The preset sets `jsx` to `"react-jsx"` and `jsxImportSource` to `"aisx"`. TypeScript loads the JSX types from `aisx/jsx-runtime` automatically. Keep both JSX settings in the local tsconfig for Bun, which can fall back to React when it reads them only through `extends`.
 
 2. **File Naming Convention**
 

@@ -30,6 +30,8 @@ For projects that don't use React or other JSX libraries, this is the simplest a
    {
      "extends": "aisx/tsconfig/aisx",
      "compilerOptions": {
+       "jsx": "react-jsx",
+       "jsxImportSource": "aisx",
        "moduleResolution": "bundler",
        "target": "ESNext",
        "module": "ESNext",
@@ -43,7 +45,7 @@ For projects that don't use React or other JSX libraries, this is the simplest a
    }
    ```
 
-   The preset enables automatic JSX with `jsx: "react-jsx"` and `jsxImportSource: "aisx"`. TypeScript reads JSX types from the runtime module. Bun reads the same tsconfig.
+   The preset enables automatic JSX with `jsx: "react-jsx"` and `jsxImportSource: "aisx"`. TypeScript reads JSX types from the runtime module. Keep both JSX settings in the local tsconfig for Bun, which can fall back to React when it reads them only through `extends`.
 
 3. Create `greeting.aisx.tsx`.
 
