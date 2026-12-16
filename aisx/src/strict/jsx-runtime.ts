@@ -1,9 +1,32 @@
+/** Options are scoped to one strict render. */
+export interface RenderOptions {
+  /** Encode text and attribute values as XML entities. Defaults to none. */
+  escape?: "none" | "xml"
+  /** Preserve input strings or collapse runs of whitespace in text. */
+  whitespace?: "preserve" | "collapse"
+}
+
+const entities: Record<string, string> = {
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"
+}
+
+function encode(value: string, options: RenderOptions) {
+  return options.escape === "xml" ? value.replace(/[&<>"']/g, ch => entities[ch]) : value
+}
+
+const raw = Symbol.for("aisx.strict.raw")
+
+/** Insert a reviewed markup literal without escaping or whitespace changes. */
+export function Raw(props: { children: string }): Prompt {
+  return { [node]: { tag: raw, pending: prepare(props) } }
+}
+
 const node = Symbol.for("aisx.strict.node")
 
 /** A strict prompt keeps tag boundaries until rendered. */
 export interface Prompt {
   readonly [node]: {
-    readonly tag: string | typeof Fragment | ((props: never) => unknown)
+    readonly tag: string | typeof raw | typeof Fragment | ((props: never) => unknown)
     readonly pending: ReturnType<typeof prepare>
   }
 }
@@ -82,22 +105,30 @@ async function prepare(props: object) {
   }
 }
 
-async function content(input: unknown, name: string): Promise<string> {
+async function content(input: unknown, name: string, options: RenderOptions): Promise<string> {
   const value = await checked(name, "children", () => input)
   if (value == null || typeof value === "boolean") return ""
-  if (typeof value === "string" || typeof value === "number") return String(value)
-  if (Array.isArray(value)) {
-    return (await Promise.all(value.map(child => content(child, name)))).join("")
+  if (typeof value === "string" || typeof value === "number") {
+    const text = String(value)
+    return encode(options.whitespace === "collapse" ? text.replace(/\s+/g, " ") : text, options)
   }
-  if (typeof value === "object") return evaluatePrompt(value, name)
+  if (Array.isArray(value)) {
+    return (await Promise.all(value.map(child => content(child, name, options)))).join("")
+  }
+  if (typeof value === "object") return evaluatePrompt(value, name, options)
   throw failure(name, "children")
 }
 
-async function evaluatePrompt(value: object, parent: string): Promise<string> {
+async function evaluatePrompt(value: object, parent: string, options: RenderOptions): Promise<string> {
   const { tag, prepared } = await checked(parent, "children", async () => {
     const { tag, pending } = (value as Prompt)[node]
     return { tag, prepared: await pending }
   })
+  if (tag === raw) {
+    const literal = prepared.entries?.find(entry => entry.field === "children")?.raw
+    if (typeof literal !== "string") throw failure("Raw", "children")
+    return literal
+  }
   const component = typeof tag === "function"
   const valid = component || tag === Fragment || (typeof tag === "string" && identifier.test(tag))
   const name = component ? componentName(tag) : typeof tag === "string" ? tag : "Fragment"
@@ -107,22 +138,22 @@ async function evaluatePrompt(value: object, parent: string): Promise<string> {
   if (component) {
     const values = Object.fromEntries(entries.map(({ field, raw }) => [field, raw]))
     const result = await checked(name, "render", () => resolveChildren(tag(values as never)))
-    return content(result, name)
+    return content(result, name, options)
   }
-  const body = await content(entries.find(entry => entry.field === "children")?.value, name)
+  const body = await content(entries.find(entry => entry.field === "children")?.value, name, options)
   if (tag === Fragment) return body
   const attrs = entries.map(({ field: key, value }) =>
-    key === "children" ? "" : attribute(name, key, value)
+    key === "children" ? "" : attribute(name, key, value, options)
   ).join("")
   return `<${name}${attrs}>${body}</${name}>`
 }
 
-function attribute(name: string, field: string, value: unknown) {
+function attribute(name: string, field: string, value: unknown, options: RenderOptions) {
   if (!identifier.test(field)) throw failure(name, "attribute")
   if (value == null || value === false || field === "key" || field === "ref") return ""
   if (value === true) return ` ${field}`
   if (typeof value !== "number" && typeof value !== "string") throw failure(name, field)
-  return ` ${field}="${value}"`
+  return ` ${field}="${encode(String(value), options)}"`
 }
 
 function componentName(component: { name: string }): string {
@@ -147,6 +178,9 @@ export function jsx<P extends object>(
 export { jsx as jsxs, jsx as jsxDEV }
 
 /** Render a strict prompt, rejecting on invalid input or component failure. */
-export async function render(prompt: Prompt): Promise<string> {
-  return evaluatePrompt(prompt, "Prompt")
+export async function render(prompt: Prompt, options: RenderOptions = {}): Promise<string> {
+  const { escape = "none", whitespace = "preserve" } = options
+  if (escape !== "none" && escape !== "xml") throw failure("render", "escape")
+  if (whitespace !== "preserve" && whitespace !== "collapse") throw failure("render", "whitespace")
+  return evaluatePrompt(prompt, "Prompt", { escape, whitespace })
 }
