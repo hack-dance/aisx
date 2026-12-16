@@ -60,6 +60,15 @@
       ],
       "strict/jsx-dev-runtime": [
         "dist/strict/jsx-runtime.d.ts"
+      ],
+      "legacy": [
+        "dist/index.d.ts"
+      ],
+      "legacy/jsx-runtime": [
+        "dist/jsx-runtime/index.d.ts"
+      ],
+      "legacy/jsx-dev-runtime": [
+        "dist/jsx-dev-runtime/index.d.ts"
       ]
     }
   },
@@ -156,6 +165,36 @@
       "require": {
         "types": "./dist/cjs/strict/jsx-runtime.d.ts",
         "default": "./dist/cjs/strict/jsx-runtime.js"
+      }
+    },
+    "./legacy": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./legacy/jsx-runtime": {
+      "import": {
+        "types": "./dist/jsx-runtime/index.d.ts",
+        "default": "./dist/jsx-runtime/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/jsx-runtime/index.d.ts",
+        "default": "./dist/cjs/jsx-runtime/index.js"
+      }
+    },
+    "./legacy/jsx-dev-runtime": {
+      "import": {
+        "types": "./dist/jsx-dev-runtime/index.d.ts",
+        "default": "./dist/jsx-dev-runtime/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/jsx-dev-runtime/index.d.ts",
+        "default": "./dist/cjs/jsx-dev-runtime/index.js"
       }
     }
   },
