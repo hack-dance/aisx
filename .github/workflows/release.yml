@@ -17,6 +17,8 @@ jobs:
   approve:
     if: github.repository == 'hack-dance/aisx' && github.ref == 'refs/heads/main' && github.run_attempt == 1
     runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -35,21 +37,33 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint:check
       - run: bun run build
       - run: bun run test:node
       - run: bun run test
       - run: bun run publint
-      - run: npm pack ./aisx
-      - run: node_modules/.bin/attw aisx-*.tgz
+      - name: Check the exact package archive
+        id: pack
+        env:
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          version=$(node -p "require('./aisx/package.json').version")
+          test "$APPROVAL" = "publish aisx@$version from $GITHUB_SHA"
+          archive=$(npm pack ./aisx --silent)
+          test "$archive" = "aisx-$version.tgz"
+          mv "$archive" approved.tgz
+          node_modules/.bin/attw approved.tgz
+          echo "sha256=$(sha256sum approved.tgz | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: approved-package
-          path: aisx-*.tgz
+          path: approved.tgz
           if-no-files-found: error
 
   publish:
     needs: approve
-    if: github.run_attempt == 1
+    if: github.repository == 'hack-dance/aisx' && github.ref == 'refs/heads/main' && github.run_attempt == 1
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,8 +72,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@v4
         with:
           name: approved-package
-      - run: npm publish --provenance --ignore-scripts aisx-*.tgz
+      - name: Verify the approved digest
+        env:
+          SHA256: ${{ needs.approve.outputs.sha256 }}
+        run: |
+          test -n "$SHA256"
+          echo "$SHA256  approved.tgz" | sha256sum --check --strict
+      - run: npm publish --provenance --ignore-scripts ./approved.tgz
