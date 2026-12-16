@@ -1,21 +1,38 @@
-import type { JSX as LegacyJSX } from "../jsx-runtime/index.js"
+const node = Symbol.for("aisx.strict.node")
 
 /** A strict prompt keeps tag boundaries until rendered. */
 export interface Prompt {
-  readonly [evaluate]: () => Promise<string>
+  readonly [node]: {
+    readonly tag: string | typeof Fragment | ((props: never) => unknown)
+    readonly pending: ReturnType<typeof prepare>
+  }
 }
 
-const evaluate = Symbol.for("aisx.strict.evaluate")
+type Scalar = string | number | boolean | null | undefined
+type Content = Scalar | Prompt | readonly Children[]
+
+/** Values accepted as strict component results and nested children. */
+export type Children = Content | Promise<Content>
+
+type Props = { children?: Children; [key: string]: Children }
+
 const identifier = /^[a-zA-Z_][a-zA-Z0-9_.:-]*$/
 
 /** A group of children without an enclosing tag. */
-export const Fragment = Symbol("aisx.Fragment")
+export const Fragment = Symbol.for("aisx.strict.Fragment")
 
 /** TypeScript automatic JSX support for strict files. */
 export declare namespace JSX {
   type Element = Prompt
-  type ElementType = string | ((props: never) => Prompt | string | Promise<Prompt | string>)
-  type IntrinsicElements = LegacyJSX.IntrinsicElements
+  type ElementType = string | ((props: never) => Children)
+  interface IntrinsicElements {
+    system: Props
+    user: Props
+    assistant: Props
+    context: Props
+    example: Props
+    [tag: string]: Props
+  }
   interface ElementChildrenAttribute {
     children: unknown
   }
@@ -42,21 +59,27 @@ async function resolveChildren(input: unknown, ancestors: unknown[] = []): Promi
   return Promise.all(value.map(child => resolveChildren(child, [...ancestors, value])))
 }
 
-async function prepare(name: string, props: object) {
+async function prepare(props: object) {
   let fields: string[]
   try {
     fields = Object.keys(props)
   } catch {
-    throw failure(name, "props")
+    return { failed: "props" }
   }
-  return Promise.all(fields.map(async field => {
-    const label = identifier.test(field) ? field : "attribute"
-    return checked(name, label, async () => {
-      const raw = Reflect.get(props, field)
-      const value = field === "children" ? await resolveChildren(raw) : await raw
-      return { field, raw, value }
-    })
-  }))
+  try {
+    const entries = await Promise.all(fields.map(async field => {
+      try {
+        const raw: unknown = Reflect.get(props, field)
+        const value = field === "children" ? await resolveChildren(raw) : await raw
+        return { field, raw, value }
+      } catch {
+        throw field
+      }
+    }))
+    return { entries }
+  } catch (field) {
+    return { failed: typeof field === "string" && identifier.test(field) ? field : "attribute" }
+  }
 }
 
 async function content(input: unknown, name: string): Promise<string> {
@@ -70,15 +93,28 @@ async function content(input: unknown, name: string): Promise<string> {
   throw failure(name, "children")
 }
 
-async function evaluatePrompt(value: object, name: string): Promise<string> {
-  let run: Prompt[typeof evaluate]
-  try {
-    run = (value as Prompt)[evaluate]
-    if (typeof run !== "function") throw new TypeError()
-  } catch {
-    throw failure(name, "children")
+async function evaluatePrompt(value: object, parent: string): Promise<string> {
+  const { tag, prepared } = await checked(parent, "children", async () => {
+    const { tag, pending } = (value as Prompt)[node]
+    return { tag, prepared: await pending }
+  })
+  const component = typeof tag === "function"
+  const valid = component || tag === Fragment || (typeof tag === "string" && identifier.test(tag))
+  const name = component ? componentName(tag) : typeof tag === "string" ? tag : "Fragment"
+  if (!valid) throw failure("Element", "tag")
+  if (!prepared.entries) throw failure(name, prepared.failed)
+  const entries = prepared.entries
+  if (component) {
+    const values = Object.fromEntries(entries.map(({ field, raw }) => [field, raw]))
+    const result = await checked(name, "render", () => resolveChildren(tag(values as never)))
+    return content(result, name)
   }
-  return run()
+  const body = await content(entries.find(entry => entry.field === "children")?.value, name)
+  if (tag === Fragment) return body
+  const attrs = entries.map(({ field: key, value }) =>
+    key === "children" ? "" : attribute(name, key, value)
+  ).join("")
+  return `<${name}${attrs}>${body}</${name}>`
 }
 
 function attribute(name: string, field: string, value: unknown) {
@@ -89,34 +125,22 @@ function attribute(name: string, field: string, value: unknown) {
   return ` ${field}="${value}"`
 }
 
+function componentName(component: { name: string }): string {
+  try {
+    const label = component.name.replace(/^(?:bound )+/, "")
+    if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(label)) return label
+  } catch {
+    // Diagnostic metadata can be unavailable, for example on a proxy.
+  }
+  return "Component"
+}
+
 /** Build a strict prompt without invoking its components. */
 export function jsx<P extends object>(
   tag: string | typeof Fragment | ((props: P) => unknown),
   props: P | null
 ): Prompt {
-  const component = typeof tag === "function"
-  const name = component ? tag.name || "Component" : tag === Fragment ? "Fragment" : tag
-  const valid = typeof name === "string" && identifier.test(name)
-  const pending = prepare(valid ? name : "Element", props ?? {})
-  // Keep the original rejection for render without a host unhandled-rejection event.
-  void pending.catch(() => {})
-  return {
-    async [evaluate]() {
-      if (!valid) throw failure("Element", "tag")
-      const entries = await pending
-      if (component) {
-        const values = Object.fromEntries(entries.map(({ field, raw }) => [field, raw]))
-        const result = await checked(name, "render", () => resolveChildren(tag(values as P)))
-        return content(result, name)
-      }
-      const body = await content(entries.find(entry => entry.field === "children")?.value, name)
-      if (tag === Fragment) return body
-      const attrs = entries.map(({ field: key, value }) =>
-        key === "children" ? "" : attribute(name, key, value)
-      ).join("")
-      return `<${name}${attrs}>${body}</${name}>`
-    }
-  }
+  return { [node]: { tag, pending: prepare(props ?? {}) } }
 }
 
 /** Automatic runtime entry points for siblings and development builds. */

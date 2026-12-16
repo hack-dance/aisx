@@ -44,7 +44,9 @@ test("rejections identify the exact attribute, child or component prop", async (
 })
 
 test("invalid inputs and getters never expose values", async () => {
+  // @ts-expect-error raw objects are invalid strict children
   await rejects(render(<user>{{ data: privateText }}</user>), { message: "aisx: user.children failed" })
+  // @ts-expect-error raw objects are invalid strict attributes
   await rejects(render(<context data={{ text: privateText }} />), { message: "aisx: context.data failed" })
   await rejects(render(jsx("invalid tag", {})), { message: "aisx: Element.tag failed" })
   await rejects(render(jsx("item", { get amount() { return fail() } })), {
@@ -75,5 +77,36 @@ test("invalid root and cyclic child arrays reject with a field", async () => {
   await rejects(render(privateText), { message: "aisx: Prompt.children failed" })
   const children: unknown[] = []
   children.push(children)
+  // @ts-expect-error unknown arrays require validation before rendering
   await rejects(render(<context>{children}</context>), { message: "aisx: context.children failed" })
+})
+
+test("function names are diagnostic labels, not intrinsic tags", async () => {
+  function $Section() { return <context>Text</context> }
+  const Bound = $Section.bind(null)
+  equal(await render(<$Section />), "<context>Text</context>")
+  equal(await render(<Bound />), "<context>Text</context>")
+  function $Failure(): string { return fail() }
+  await rejects(render(<$Failure />), { message: "aisx: $Failure.render failed" })
+  const anonymous = Object.defineProperty($Failure, "name", { value: privateText })
+  await rejects(render(jsx(anonymous, {})), { message: "aisx: Component.render failed" })
+})
+
+test("strict components are deferred and can return conditional or list content", async () => {
+  let calls = 0
+  function Optional({ show }: { show: boolean }) {
+    calls++
+    return show ? <x /> : null
+  }
+  const Zero = () => 0
+  const List = async () => [<Zero />, false, null, "a,b\n  c"]
+  const prompt = <context enabled hidden={false} missing={null}><Optional show={false} /><List /></context>
+  equal(calls, 0)
+  equal(await render(prompt), "<context enabled>0a,b\n  c</context>")
+  equal(calls, 1)
+})
+
+test("a foreign object cannot supply a render callback", async () => {
+  const foreign = { [Symbol.for("aisx.strict.evaluate")]: fail }
+  await rejects(render(jsx("user", { children: foreign })), { message: "aisx: user.children failed" })
 })
