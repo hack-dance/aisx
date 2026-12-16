@@ -14,6 +14,7 @@ const defaultContext: RenderTreeContext = {
   parent: undefined
 }
 
+/** Render legacy children immediately, or return a promise for asynchronous content. */
 export function render(
   element: Children,
   context: RenderTreeContext = defaultContext
@@ -30,6 +31,7 @@ export function render(
   )
 }
 
+/** Await legacy children and return the complete formatted string. */
 export async function renderAsync(
   element: Children,
   context: RenderTreeContext = defaultContext
@@ -56,7 +58,7 @@ export default (function aisx() {
   }
 })()
 
-// Automatic JSX resolution looks for JSX on the runtime module.
+/** Scoped JSX types for files using the default or legacy runtime. */
 export declare namespace JSX {
   export interface IntrinsicElements {
     /** Instructions that apply to the conversation. */
