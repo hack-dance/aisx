@@ -24,7 +24,7 @@
     },
     "aisx": {
       "name": "aisx",
-      "version": "0.0.4",
+      "version": "0.1.0",
       "peerDependencies": {
         "typescript": "^5.0.0",
       },

@@ -125,7 +125,7 @@ The automatic runtime now keeps `jsx`, `jsxs` and `Fragment` local to the module
 
 The packaging update keeps the same default render output. ESM imports and CommonJS requires now resolve to separate builds with matching declarations. Use the public package exports instead of importing files inside `dist`. The optional TypeScript preset selects automatic JSX. Remove old `jsxFactory` and `jsxFragmentFactory` settings if you switch to that preset.
 
-The examples describe the updated package. If your registry still serves 0.0.4, the improved declarations and CommonJS build require the next release.
+The strict runtime, message adapter and updated declarations require aisx 0.1.0. See the [changelog](https://github.com/hack-dance/aisx/blob/main/CHANGELOG.md) for the full list of changes.
 
 The legacy renderer can collapse whitespace, remove commas and drop rejected async sections after a warning. Text and attributes are inserted without escaping. Escape untrusted values before interpolation and keep essential data loading outside the template so failures reach your caller. Use the strict runtime for opt-in escaping and whitespace control.
 
