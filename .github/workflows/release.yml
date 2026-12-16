@@ -1,0 +1,84 @@
+name: Publish aisx
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: "After approval, type publish aisx@<version> from <full main SHA>"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: aisx-release
+
+jobs:
+  approve:
+    if: github.repository == 'hack-dance/aisx' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require approval for this package, version and commit
+        env:
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          version=$(node -p "require('./aisx/package.json').version")
+          test "$(node -p "require('./aisx/package.json').name")" = "aisx"
+          test "$APPROVAL" = "publish aisx@$version from $GITHUB_SHA"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint:check
+      - run: bun run build
+      - run: bun run test:node
+      - run: bun run test
+      - run: bun run publint
+      - name: Check the exact package archive
+        id: pack
+        env:
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          version=$(node -p "require('./aisx/package.json').version")
+          test "$APPROVAL" = "publish aisx@$version from $GITHUB_SHA"
+          archive=$(npm pack ./aisx --silent)
+          test "$archive" = "aisx-$version.tgz"
+          mv "$archive" approved.tgz
+          node_modules/.bin/attw approved.tgz
+          echo "sha256=$(sha256sum approved.tgz | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: approved-package
+          path: approved.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: approve
+    if: github.repository == 'hack-dance/aisx' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: approved-package
+      - name: Verify the approved digest
+        env:
+          SHA256: ${{ needs.approve.outputs.sha256 }}
+        run: |
+          test -n "$SHA256"
+          echo "$SHA256  approved.tgz" | sha256sum --check --strict
+      - run: npm publish --provenance --ignore-scripts ./approved.tgz
