@@ -38,3 +38,26 @@ test("invalid settings cannot silently disable escaping", async () => {
   // @ts-expect-error simulate an invalid JavaScript option
   await rejects(render(<user />, { whitespace: "typo" }), { message: "aisx: render.whitespace failed" })
 })
+
+test("malformed options and throwing getters fail without exposing inputs", async () => {
+  const prompt = <user>{"<x>"}</user>
+  for (const value of [null, "xml", [], { escpae: "xml" }]) {
+    // @ts-expect-error invalid JavaScript inputs
+    await rejects(render(prompt, value), { message: "aisx: render.options failed" })
+  }
+  const bad = { get escape(): never { throw new Error("sensitive") } }
+  await rejects(render(prompt, bad), { message: "aisx: render.escape failed" })
+})
+
+test("collapse leaves attributes intact and Raw rejects extra or promised input", async () => {
+  const text = "a  b\n c"
+  equal(await render(<x label={text}>{text}</x>, { whitespace: "collapse" }), '<x label="a  b\n c">a b c</x>')
+  // @ts-expect-error Raw requires an explicit string
+  await rejects(render(<Raw>{Promise.resolve("<x>")}</Raw>), { message: "aisx: Raw.children failed" })
+  // @ts-expect-error missing props
+  await rejects(render(Raw(null)), { message: "aisx: Raw.props failed" })
+  // @ts-expect-error unsupported attribute
+  await rejects(render(Raw({ children: "", extra: 2 })), { message: "aisx: Raw.extra failed" })
+  // @ts-expect-error rejected unexpected attribute
+  await rejects(render(Raw({ children: "", extra: Promise.reject("hidden") })), { message: "aisx: Raw.extra failed" })
+})

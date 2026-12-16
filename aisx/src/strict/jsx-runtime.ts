@@ -125,7 +125,13 @@ async function evaluatePrompt(value: object, parent: string, options: RenderOpti
     return { tag, prepared: await pending }
   })
   if (tag === raw) {
-    const literal = prepared.entries?.find(entry => entry.field === "children")?.raw
+    if (!prepared.entries) throw failure("Raw", prepared.failed)
+    for (const { field } of prepared.entries) {
+      if (field !== "children" && field !== "key" && field !== "ref") {
+        throw failure("Raw", identifier.test(field) ? field : "attribute")
+      }
+    }
+    const literal = prepared.entries.find(entry => entry.field === "children")?.raw
     if (typeof literal !== "string") throw failure("Raw", "children")
     return literal
   }
@@ -179,7 +185,23 @@ export { jsx as jsxs, jsx as jsxDEV }
 
 /** Render a strict prompt, rejecting on invalid input or component failure. */
 export async function render(prompt: Prompt, options: RenderOptions = {}): Promise<string> {
-  const { escape = "none", whitespace = "preserve" } = options
+  let field = "options"
+  let escape: RenderOptions["escape"]
+  let whitespace: RenderOptions["whitespace"]
+  try {
+    if (!options || typeof options !== "object" || Array.isArray(options) ||
+        Reflect.ownKeys(options).some(key => key !== "escape" && key !== "whitespace")) {
+      throw new TypeError()
+    }
+    field = "escape"
+    escape = options.escape
+    field = "whitespace"
+    whitespace = options.whitespace
+  } catch {
+    throw failure("render", field)
+  }
+  if (escape === undefined) escape = "none"
+  if (whitespace === undefined) whitespace = "preserve"
   if (escape !== "none" && escape !== "xml") throw failure("render", "escape")
   if (whitespace !== "preserve" && whitespace !== "collapse") throw failure("render", "whitespace")
   return evaluatePrompt(prompt, "Prompt", { escape, whitespace })
