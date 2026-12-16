@@ -10,6 +10,7 @@
         "@ianvs/prettier-plugin-sort-imports": "^4.4.1",
         "@types/bun": "latest",
         "@types/eslint-config-prettier": "^6.11.3",
+        "aisx-legacy": "https://registry.npmjs.org/aisx/-/aisx-0.0.4.tgz",
         "eslint": "^9.23.0",
         "eslint-config-prettier": "10.1.1",
         "eslint-import-resolver-typescript": "^4.2.4",
@@ -229,6 +230,8 @@
     "acorn-jsx": ["acorn-jsx@5.3.2", "", { "peerDependencies": { "acorn": "^6.0.0 || ^7.0.0 || ^8.0.0" } }, "sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ=="],
 
     "aisx": ["aisx@workspace:aisx"],
+
+    "aisx-legacy": ["aisx@https://registry.npmjs.org/aisx/-/aisx-0.0.4.tgz", { "peerDependencies": { "typescript": "^5.0.0" } }, "sha512-ou/Jto1unNMsMRA/kCSyZ2/5JO0s6TzY/pp2rao39k8UoMEQrx3xRKCDTkpeQCiCZkvAgmHN94/FvSgT1V04hQ=="],
 
     "ajv": ["ajv@6.12.6", "", { "dependencies": { "fast-deep-equal": "^3.1.1", "fast-json-stable-stringify": "^2.0.0", "json-schema-traverse": "^0.4.1", "uri-js": "^4.2.2" } }, "sha512-j3fVLgvTo527anyYyJOGTYJbG+vnnQYvE0m5mmkc1TK+nxAppkCLMIL0aZ4dblVCNoGShhm+kzE4ZUykBoMg4g=="],
 

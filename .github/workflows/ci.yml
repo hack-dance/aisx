@@ -28,5 +28,6 @@ jobs:
       - if: matrix.node == 24
         run: |
           bun run test
+          bun run compat
           bun run publint
           bun run attw
