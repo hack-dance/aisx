@@ -1,7 +1,6 @@
 /** @jsxImportSource aisx */
 
-import aisx from "aisx"
-import { Children } from "aisx"
+import type { Children } from "aisx"
 
 interface GreetingProps {
   name: string
@@ -19,10 +18,10 @@ export function Greeting({ name, role = "user" }: GreetingProps) {
 
 export function SystemPrompt({ model, instructions }: { model: string; instructions: string }) {
   return (
-    <sytem>
+    <system>
       <model>{model}</model>
       <instructions>{instructions}</instructions>
-    </sytem>
+    </system>
   )
 }
 

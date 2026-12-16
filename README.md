@@ -131,6 +131,8 @@ The legacy renderer can collapse whitespace, remove commas and drop rejected asy
 
 See [Setup](./SETUP.md) for React coexistence, the optional TypeScript preset, Bun configuration and troubleshooting.
 
+See the [runnable examples](https://github.com/hack-dance/aisx/tree/main/examples) for catalog extraction and report generation. The [agent guide](https://github.com/hack-dance/aisx/blob/main/docs/AGENTS.md) covers testing and debugging.
+
 ## License
 
 MIT
