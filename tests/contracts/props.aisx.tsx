@@ -1,6 +1,6 @@
 /** @jsxImportSource aisx */
 import type { JSX as RuntimeJSX } from "aisx/jsx-runtime"
-import type { Component } from "aisx"
+import { jsx, type Component, type JSXFunction } from "aisx"
 
 interface NoteProps {
   title: string
@@ -39,3 +39,10 @@ const tags: Pick<NamedTags, Role> = {
   context: true,
   example: true
 }
+
+const values: NoteProps = { title: "Test", children: "Summary" }
+const factoryCall = jsx(Note, values)
+const create: JSXFunction = jsx
+const typedCall = create(Note, values)
+// @ts-expect-error direct calls also require title
+jsx(Note, { children: "Summary" })

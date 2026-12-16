@@ -404,7 +404,7 @@ const validateRenderTree = (node: RenderNode): { valid: boolean; issues: string[
  * @param context - The async context
  * @returns The rendered string or Promise<string>
  */
-function childToRenderNode<P extends BaseProps>(
+function childToRenderNode<P extends object = BaseProps>(
   tag: string | Component<P>,
   props: P,
   context: RenderTreeContext
@@ -416,7 +416,7 @@ function childToRenderNode<P extends BaseProps>(
     depth: context.depth ?? 0,
     children: [],
     childNodes: [],
-    props,
+    props: props as Record<string, unknown>,
     hasPromises: false,
     parent: context.parent
   }
@@ -483,7 +483,7 @@ function createChildNode(child: Child, parentNode: RenderNode, index?: number): 
  * @param context - The async context
  * @returns The rendered string or Promise<string>
  */
-function jsx<P extends BaseProps>(
+function jsx<P extends object = BaseProps>(
   tag: string | Component<P>,
   props: P | null,
   context: RenderTreeContext = { isRoot: true, depth: 0 }
@@ -500,8 +500,9 @@ function jsx<P extends BaseProps>(
     context.parent.childNodes.push(currentNode)
   }
 
-  if (props?.children) {
-    addChildren(currentNode, props.children)
+  const baseProps = props as BaseProps | null
+  if (baseProps?.children) {
+    addChildren(currentNode, baseProps.children)
   }
 
   const updateParentChain = () => {
@@ -542,7 +543,7 @@ function jsx<P extends BaseProps>(
                 name: `${currentNode.name}Result`,
                 isAsync: true,
                 depth: currentNode.depth + 1,
-                children: props?.children ?? [],
+                children: baseProps?.children ?? [],
                 childNodes: [],
                 hasPromises: false,
                 parent: currentNode
@@ -568,7 +569,7 @@ function jsx<P extends BaseProps>(
       }
 
       // Handle children props
-      const propsChildren = props?.children
+      const propsChildren = baseProps?.children
       if (propsChildren) {
         if (Array.isArray(propsChildren)) {
           const hasAsyncChildren = propsChildren.some(

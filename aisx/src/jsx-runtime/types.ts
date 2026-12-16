@@ -88,7 +88,7 @@ export interface BasePropsWithChildren extends BaseProps {
 /**
  * JSX function type definition
  */
-export type JSXFunction = <P extends BaseProps>(
+export type JSXFunction = <P extends object = BaseProps>(
   tag: string | Component<P>,
   props: P | null,
   context?: AsyncContext,
