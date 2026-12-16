@@ -1,21 +1,6 @@
-import type { BaseProps, Component, Children } from "./types.js"
+import type { BaseProps, Children } from "./types.js"
 import { Fragment, jsx, jsxs } from "./jsx-runtime.js"
-import { JSXFunction, RenderTreeContext } from "./types.js"
-
-/* eslint-disable no-var -- Ambient global properties must merge across ESM and CommonJS. */
-declare global {
-  var jsx: JSXFunction
-  var jsxs: JSXFunction
-  var Fragment: string | Component<BaseProps>
-}
-/* eslint-enable no-var */
-
-// Register JSX runtime globally
-if (typeof globalThis !== "undefined") {
-  globalThis.jsx = jsx
-  globalThis.jsxs = jsxs
-  globalThis.Fragment = Fragment
-}
+import type { RenderTreeContext } from "./types.js"
 
 export { jsx as jsxDEV } from "./jsx-runtime.js"
 export { jsx, jsxs, Fragment }
@@ -74,6 +59,16 @@ export default (function aisx() {
 // Automatic JSX resolution looks for JSX on the runtime module.
 export declare namespace JSX {
   export interface IntrinsicElements {
+    /** Instructions that apply to the conversation. */
+    system: BaseProps
+    /** Input from the user. */
+    user: BaseProps
+    /** A previous or example assistant response. */
+    assistant: BaseProps
+    /** Supporting data for the current task. */
+    context: BaseProps
+    /** A demonstration of the expected input or output. */
+    example: BaseProps
     [tag: string]: BaseProps
   }
   export type Element = string | Promise<string>

@@ -10,8 +10,9 @@
     "noEmit": true
   },
   "include": [
-    "./**/*.ts",
-    "./**/*.tsx",
+    "./src/**/*.ts",
+    "./src/**/*.tsx",
+    "./aisx.d.ts",
     "./eslint.config.js"
   ]
 }
