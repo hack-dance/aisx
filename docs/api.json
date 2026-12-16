@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "package": "aisx",
+  "series": "0.1",
+  "jsxSources": {
+    "aisx": { "output": "string | Promise<string>", "escape": "none", "whitespace": "legacy" },
+    "aisx/legacy": { "alias": "aisx" },
+    "aisx/strict": { "output": "Prompt", "escape": "none", "whitespace": "preserve" }
+  },
+  "functions": {
+    "aisx": ["render", "renderAsync", "jsx", "jsxs"],
+    "aisx/legacy": ["render", "renderAsync", "jsx", "jsxs"],
+    "aisx/strict": ["render", "Raw", "jsx", "jsxs"],
+    "aisx/messages": ["renderMessages", "toModelMessages"]
+  },
+  "strictOptions": {
+    "escape": ["none", "xml"],
+    "whitespace": ["preserve", "collapse"]
+  },
+  "messageRoles": ["system", "user", "assistant"],
+  "optionalTypes": ["aisx/types", "aisx/global"],
+  "optionalPreset": "aisx/tsconfig/aisx"
+}

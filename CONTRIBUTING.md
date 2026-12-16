@@ -22,3 +22,7 @@ To inspect the package locally, run `npm pack ./aisx` and install the tarball in
 After building, run `bun run compat`. Node and Bun each run the same fixtures against the registry tarball and the workspace runtime in separate processes. A mismatch reports the first differing UTF-8 byte offset and both hashes. Spaces, newlines and punctuation count.
 
 To compare your own cases, copy `compat/fixtures.mjs` and run `node compat/check.mjs ./cases.mjs` or `bun compat/check.mjs ./cases.mjs`. Export a function returning a nonempty object of named strings or promises for strings. Use the supplied runtime for every component. Keep inputs deterministic and reserve standard output for the harness.
+
+## Prompt authoring tools
+
+See the [authoring guide](./docs/AGENTS.md), [portable skill](./skills/aisx-prompts/SKILL.md), [API index](./docs/api.json) and [documentation links](./llms.txt). The skill is optional. Installing the package leaves your editor and agent configuration alone.

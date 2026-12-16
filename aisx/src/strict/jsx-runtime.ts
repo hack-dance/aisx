@@ -49,10 +49,15 @@ export declare namespace JSX {
   type Element = Prompt
   type ElementType = string | ((props: never) => Children)
   interface IntrinsicElements {
+    /** Instructions for the conversation. */
     system: Props
+    /** Input from the user. */
     user: Props
+    /** A previous or example response. */
     assistant: Props
+    /** Supporting information inside a message. */
     context: Props
+    /** A demonstration of the expected output. */
     example: Props
     [tag: string]: Props
   }

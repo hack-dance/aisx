@@ -57,7 +57,7 @@ export type TypedBaseProps<T extends Record<string, unknown> = Record<string, ne
 }
 
 /**
- * Component type definition
+ * A typed legacy component. Return text directly or load it asynchronously.
  */
 export type Component<P extends object = BaseProps> = (props: P) => string | Promise<string>
 
@@ -76,6 +76,7 @@ export type Child =
   | false // explicitly included false for short-circuit operations
   | unknown // explicitly allow unknown for short-circuit operations with &&
 
+/** Permissive legacy children. For new components prefer an explicit prop type. */
 export type Children = Child | Child[]
 
 /**
@@ -114,5 +115,5 @@ export function render(element: unknown): Promise<string> | string {
   return ""
 }
 
-// Define JSX Element type alias for export
+/** The result of an eager legacy JSX expression. */
 export type JSXElement = string | Promise<string>

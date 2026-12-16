@@ -1,0 +1,12 @@
+# aisx
+
+> TypeScript JSX for rendering prompts and ordered text messages. The default runtime keeps legacy output. Strict rendering, escaping and message conversion are opt-in.
+
+## Guides
+
+- [Quickstart and migration](https://github.com/hack-dance/aisx/blob/main/README.md)
+- [TypeScript and React setup](https://github.com/hack-dance/aisx/blob/main/SETUP.md)
+- [Prompt authoring and tests](https://github.com/hack-dance/aisx/blob/main/docs/AGENTS.md)
+- [Portable agent skill](https://github.com/hack-dance/aisx/blob/main/skills/aisx-prompts/SKILL.md)
+- [Machine-readable API index](https://raw.githubusercontent.com/hack-dance/aisx/main/docs/api.json)
+- [Compatibility harness](https://github.com/hack-dance/aisx/blob/main/CONTRIBUTING.md)
