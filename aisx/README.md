@@ -64,33 +64,16 @@ This setup is ideal for projects that don't use React or other JSX libraries.
    {
      "extends": "aisx/tsconfig/aisx",
      "compilerOptions": {
-       // Your additional compiler options
+       "module": "ESNext",
+       "moduleResolution": "bundler",
+       "noEmit": true
      }
    }
    ```
 
-   The aisx tsconfig preset includes:
-   - `jsx: "preserve"`
-   - `jsxFactory: "jsx"`
-   - `jsxFragmentFactory: "Fragment"`
-   - `jsxImportSource: "aisx"`
+   The preset sets `jsx` to `"react-jsx"` and `jsxImportSource` to `"aisx"`. TypeScript loads the JSX types from `aisx/jsx-runtime` automatically. Bun reads the same tsconfig.
 
-2. **For Bun Users**
-
-   Add the following to your `bunfig.toml`:
-
-   ```toml
-   # JSX settings for aisx files
-   jsxImportSource = "aisx"
-
-   # File-specific loaders
-   [loader]
-   ".tsx" = "tsx"
-   ".aisx.tsx" = "tsx"
-   ".aisx.test.tsx" = "tsx"
-   ```
-
-3. **File Naming Convention**
+2. **File Naming Convention**
 
    Name your aisx template files with `.aisx.tsx` extension:
 

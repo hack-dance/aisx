@@ -30,7 +30,6 @@ For projects that don't use React or other JSX libraries, this is the simplest a
    {
      "extends": "aisx/tsconfig/aisx",
      "compilerOptions": {
-       // Your additional compiler options
        "moduleResolution": "bundler",
        "target": "ESNext",
        "module": "ESNext",
@@ -44,32 +43,11 @@ For projects that don't use React or other JSX libraries, this is the simplest a
    }
    ```
 
-3. Create a type declaration file `aisx.d.ts` to ensure TypeScript recognizes aisx JSX:
+   The preset enables automatic JSX with `jsx: "react-jsx"` and `jsxImportSource: "aisx"`. TypeScript reads JSX types from the runtime module. Bun reads the same tsconfig.
 
-   ```typescript
-   /// <reference types="aisx/types/global" />
-   ```
-
-4. For Bun users, add the following to your `bunfig.toml`:
-
-   ```toml
-   # JSX settings for aisx files
-   jsxImportSource = "aisx"
-   
-   # File-specific loaders
-   [loader]
-   ".tsx" = "tsx"
-   ".aisx.tsx" = "tsx"
-   ".aisx.test.tsx" = "tsx"
-   ```
-
-5. Create a `.aisx.tsx` file:
+3. Create `greeting.aisx.tsx`.
 
    ```tsx
-   /** @jsxImportSource aisx */
-   
-   import aisx from "aisx"
-   
    export function Greeting(props: { name: string }) {
      return (
        <greeting>
@@ -79,25 +57,12 @@ For projects that don't use React or other JSX libraries, this is the simplest a
    }
    ```
 
-6. Import and use it:
+4. Render the component in `index.aisx.tsx` with `bun index.aisx.tsx`.
 
-   ```ts
+   ```tsx
    import { Greeting } from "./greeting.aisx.tsx"
-   
-   // Function call approach (simplest)
-   const greeting = Greeting({ name: "world" })
-   console.log(greeting)
-   
-   // JSX approach (requires JSX support in your project)
-   import aisx from "aisx"
-   
-   // For regular components
-   const jsxGreeting = <Greeting name="world" />
-   console.log(jsxGreeting)
-   
-   // For async components
-   const asyncResult = await aisx.render(<AsyncComponent prop="value" />)
-   console.log(asyncResult)
+
+   console.log(await <Greeting name="world" />)
    ```
 
 ### Pragma-Based Setup
@@ -303,12 +268,7 @@ export function Document({ title, content }: { title: string; content: string })
 
 2. **Wrong JSX runtime used**: Check that the `jsxImportSource` is correctly set to "aisx" for .aisx.tsx files.
 
-3. **Type errors with JSX**: Add reference directives to your declaration file:
-
-   ```ts
-   /// <reference types="aisx" />
-   /// <reference types="aisx/types/global" />
-   ```
+3. **Type errors with JSX**. Check that TypeScript resolves `aisx/jsx-runtime` and uses `react-jsx`. Only projects that explicitly need the global JSX namespace should add `import type {} from "aisx/global"` in a declaration file.
 
 4. **Async component issues**: Make sure you're properly awaiting the result when using async components.
 
