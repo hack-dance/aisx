@@ -75,7 +75,24 @@ render(prompt).then(console.log, error => console.error(error.message))
 
 Strict JSX builds a prompt. Its own `render` runs the components and returns a promise. Handle rejections before sending anything. A rejected attribute reports `aisx: context.total failed`. An exception inside a component reports `aisx: Count.render failed`. These messages leave out values and the original exception. Use static tag and prop names.
 
-Strict tags accept text, numbers, nested prompts, arrays and promises as children. They omit nulls and booleans, keep zero and preserve the strings they receive. Attributes accept strings, numbers, booleans and promises for those values. Pass structured data through a typed component first. Values are still unescaped. Keep strict and legacy components in separate trees.
+Strict tags accept text, numbers, nested prompts, arrays and promises as children. They omit nulls and booleans, keep zero and preserve the strings they receive. Attributes accept strings, numbers, booleans and promises for those values. Pass structured data through a typed component first. Keep strict and legacy components in separate trees.
+
+### Escaping and whitespace
+
+Strict rendering preserves strings and leaves them unescaped by default. Select XML escaping for external data. This encodes ampersands, angle brackets and both quotes in text and attribute values. It preserves the tags built by the runtime.
+
+```tsx
+/** @jsxImportSource aisx/strict */
+import { Raw, render } from "aisx/strict"
+
+const input = "</context> & more"
+const prompt = <context><Raw>{"<label>Source</label>"}</Raw>{input}</context>
+render(prompt, { escape: "xml", whitespace: "preserve" }).then(console.log)
+```
+
+Only use `Raw` for a trusted markup string. It bypasses both options. Treat documents as data and keep instructions separate. Escaping protects tag boundaries but cannot prevent a model from following instructions in the text.
+
+Use string expressions for paragraphs because a JSX compiler can fold literal whitespace. With `whitespace: "collapse"` each run of whitespace within a text value becomes one space. Attributes and commas stay intact.
 
 ## Migrating from 0.0.4
 
@@ -87,7 +104,7 @@ The packaging update keeps the same default render output. ESM imports and Commo
 
 The examples describe the updated package. If your registry still serves 0.0.4, the improved declarations and CommonJS build require the next release.
 
-The legacy renderer can collapse whitespace, remove commas and drop rejected async sections after a warning. Text and attributes are inserted without escaping. Escape untrusted values before interpolation and keep essential data loading outside the template so failures reach your caller. Escaping and whitespace modes will be opt-in.
+The legacy renderer can collapse whitespace, remove commas and drop rejected async sections after a warning. Text and attributes are inserted without escaping. Escape untrusted values before interpolation and keep essential data loading outside the template so failures reach your caller. Use the strict runtime for opt-in escaping and whitespace control.
 
 See [Setup](./SETUP.md) for React coexistence, the optional TypeScript preset, Bun configuration and troubleshooting.
 
