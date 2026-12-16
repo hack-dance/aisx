@@ -82,35 +82,6 @@ const isPending = (p: Promise<unknown>) => {
  * Logger utility for Aisx
  */
 const AisxLogger = {
-  warn(error: AisxError) {
-    const lines: string[] = []
-
-    lines.push("\n🚨 AISX Warning 🚨")
-    lines.push("═".repeat(50))
-
-    lines.push(`Type: ${error.type}`)
-    lines.push(`Message: ${error.message}`)
-
-    if (error.renderTree) {
-      lines.push("\nRender Tree:")
-      lines.push("─".repeat(50))
-      lines.push(error.renderTree)
-    }
-
-    if (error.originalError) {
-      lines.push("\nOriginal Error:")
-      lines.push("─".repeat(50))
-      lines.push(error.originalError.message)
-      if (error.originalError.stack) {
-        lines.push("\nStack Trace:")
-        lines.push(error.originalError.stack)
-      }
-    }
-
-    lines.push("═".repeat(50))
-
-    console.warn("\x1b[33m%s\x1b[0m", lines.join("\n"))
-  },
 
   error(error: AisxError) {
     const lines: string[] = []
@@ -198,6 +169,14 @@ function isRenderNode(value: unknown): value is RenderNode {
   )
 }
 
+function warnDropped(context: RenderTreeContext | undefined, field: string) {
+  const name = context?.parent?.name ?? "Component"
+  const valid = /^[a-zA-Z_$][a-zA-Z0-9_$.:-]*$/
+  const section = valid.test(name) ? name : "Component"
+  const prop = valid.test(field) ? field : "attribute"
+  console.warn(`aisx: ${section}.${prop} failed, using empty output`)
+}
+
 /**
  * Stringify a value
  * @param value - The value to stringify
@@ -208,7 +187,8 @@ function isRenderNode(value: unknown): value is RenderNode {
 const stringifyValue = async (
   value: unknown,
   isAttribute = false,
-  context?: RenderTreeContext
+  context?: RenderTreeContext,
+  field = "children"
 ): Promise<string> => {
   // handle falsy values from short-circuit operations
   if (value === false || value === null || value === undefined) {
@@ -223,16 +203,9 @@ const stringifyValue = async (
   if (value instanceof Promise) {
     try {
       const resolvedValue = await value
-      return stringifyValue(resolvedValue, isAttribute, context)
-    } catch (error) {
-      AisxLogger.warn(
-        new AisxError(
-          "PromiseRejection",
-          "Promise rejected during render",
-          context || { isRoot: false },
-          error instanceof Error ? error : undefined
-        )
-      )
+      return stringifyValue(resolvedValue, isAttribute, context, field)
+    } catch {
+      warnDropped(context, field)
       return ""
     }
   }
@@ -250,22 +223,15 @@ const stringifyValue = async (
 
     try {
       return JSON.stringify(value)
-    } catch (error) {
-      AisxLogger.warn(
-        new AisxError(
-          "AisxError",
-          "Failed to stringify object",
-          context || { isRoot: false },
-          error instanceof Error ? error : undefined
-        )
-      )
+    } catch {
+      warnDropped(context, field)
       return ""
     }
   }
 
   if (Array.isArray(value)) {
     const settled = await Promise.allSettled(
-      value.map(v => stringifyValue(v, isAttribute, context))
+      value.map(v => stringifyValue(v, isAttribute, context, field))
     )
     return settled
       .map(result => (result.status === "fulfilled" ? result.value : ""))
@@ -280,16 +246,9 @@ const stringifyValue = async (
   if (typeof value === "function") {
     try {
       const functionResult = (value as () => unknown)()
-      return stringifyValue(functionResult, isAttribute, context)
-    } catch (error) {
-      AisxLogger.warn(
-        new AisxError(
-          "AisxError",
-          "Function execution failed",
-          context || { isRoot: false },
-          error instanceof Error ? error : undefined
-        )
-      )
+      return stringifyValue(functionResult, isAttribute, context, field)
+    } catch {
+      warnDropped(context, field)
       return ""
     }
   }
@@ -553,15 +512,8 @@ function jsx<P extends object = BaseProps>(
               const str = typeof r === "string" ? r : await stringifyValue(r, false, childContext)
               return formataisx(str)
             })
-            .catch(error => {
-              AisxLogger.warn(
-                new AisxError(
-                  "PromiseRejection",
-                  "Component promise rejected",
-                  childContext,
-                  error instanceof Error ? error : undefined
-                )
-              )
+            .catch(() => {
+              warnDropped(childContext, "render")
               return ""
             }),
           childContext
@@ -634,15 +586,8 @@ function jsx<P extends object = BaseProps>(
                 )
               return formataisx(str)
             })
-            .catch(err => {
-              AisxLogger.warn(
-                new AisxError(
-                  "PromiseRejection",
-                  "Suspended promise rejected",
-                  childContext,
-                  err instanceof Error ? err : undefined
-                )
-              )
+            .catch(() => {
+              warnDropped(childContext, "render")
               return ""
             }),
           childContext
@@ -715,6 +660,15 @@ function jsx<P extends object = BaseProps>(
     hasPromise = true
     currentNode.hasPromises = true
 
+    // Observe rejections now. Consume the original promises after the attributes
+    // so the legacy formatting and ordering stay unchanged.
+    if (hasPromiseChildren) {
+      const children = Array.isArray(propChildren) ? propChildren : [propChildren]
+      for (const child of children) {
+        if (child instanceof Promise) void child.catch(() => {})
+      }
+    }
+
     return enforceAwait(
       (async () => {
         const attrResults = await Promise.allSettled(
@@ -722,7 +676,7 @@ function jsx<P extends object = BaseProps>(
             if (typeof v === "boolean") {
               return v ? ` ${k}` : ""
             }
-            const valueStr = await stringifyValue(v, true, childContext)
+            const valueStr = await stringifyValue(v, true, childContext, k)
             return ` ${k}="${valueStr}"`
           })
         )

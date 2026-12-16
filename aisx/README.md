@@ -79,6 +79,8 @@ Strict tags accept text, numbers, nested prompts, arrays and promises as childre
 
 ## Migrating from 0.0.4
 
+The default import source keeps legacy formatting. You can also select it explicitly with `/** @jsxImportSource aisx/legacy */` and import from `aisx/legacy`. Warnings for dropped sections now identify the section and field without printing the rejected value.
+
 The automatic runtime now keeps `jsx`, `jsxs` and `Fragment` local to the module. If you previously accessed these names on `globalThis`, import them from `aisx/jsx-runtime` instead. The optional `aisx/global` and `aisx/types` declarations remain available.
 
 The packaging update keeps the same default render output. ESM imports and CommonJS requires now resolve to separate builds with matching declarations. Use the public package exports instead of importing files inside `dist`. The optional TypeScript preset selects automatic JSX. Remove old `jsxFactory` and `jsxFragmentFactory` settings if you switch to that preset.
