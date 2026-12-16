@@ -1,0 +1,65 @@
+name: Publish aisx
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: "After approval, type publish aisx@<version> from <full main SHA>"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: aisx-release
+
+jobs:
+  approve:
+    if: github.repository == 'hack-dance/aisx' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require approval for this package, version and commit
+        env:
+          APPROVAL: ${{ inputs.approval }}
+        run: |
+          version=$(node -p "require('./aisx/package.json').version")
+          test "$(node -p "require('./aisx/package.json').name")" = "aisx"
+          test "$APPROVAL" = "publish aisx@$version from $GITHUB_SHA"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run test:node
+      - run: bun run test
+      - run: bun run publint
+      - run: npm pack ./aisx
+      - run: node_modules/.bin/attw aisx-*.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: approved-package
+          path: aisx-*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: approve
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: approved-package
+      - run: npm publish --provenance --ignore-scripts aisx-*.tgz
