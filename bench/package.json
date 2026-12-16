@@ -1,0 +1,17 @@
+{
+  "name": "aisx-bench",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "aisx": "0.0.4",
+    "preact": "11.3.0",
+    "preact-render-to-string": "6.8.4",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3"
+  }
+}
