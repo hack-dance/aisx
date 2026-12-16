@@ -1,1 +1,1 @@
-/// <reference path="./jsx-runtime/types.d.ts" /> 
+import "./jsx-runtime/types.js"

@@ -1,1 +1,1 @@
-/// <reference types="aisx/types/global" />
+import type {} from "aisx/global"

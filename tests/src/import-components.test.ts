@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, test } from "./runner"
 
 import { AsyncExample } from "./async-component.aisx"
 
@@ -39,25 +39,9 @@ describe("Importing aisx Components", () => {
     expect(result).toContain("</composed-wrapper>")
   })
 
-  test("should handle using imported component with different props", async () => {
-    // This test will fail because AsyncExample doesn't accept props
-    // but it demonstrates the pattern for components that do
-    try {
-      // Creating a function that would use the component with different props
-      // Note: AsyncExample doesn't actually take props, so this is just to demonstrate
-      const useWithDifferentProps = async () => {
-        const origResult = await AsyncExample()
-        return `<wrapper>${origResult}</wrapper>`
-      }
-
-      const result = await useWithDifferentProps()
-
-      expect(result).toContain("<wrapper>")
-      expect(result).toContain("<test-container>")
-    } catch (_error) {
-      // In a real scenario with a component that accepts props,
-      // we would expect it to succeed and not reach here
-      console.error("This would pass with a component that accepts props")
-    }
+  test("should wrap imported output", async () => {
+    const result = `<wrapper>${await AsyncExample()}</wrapper>`
+    expect(result).toContain("<wrapper>")
+    expect(result).toContain("<test-container>")
   })
 })

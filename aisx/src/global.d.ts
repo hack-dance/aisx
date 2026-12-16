@@ -1,14 +1,4 @@
-import {
-  JSXElement,
-  JSXElementAttributesProperty,
-  JSXElementChildrenAttribute,
-  JSXFragment,
-  JSXIntrinsicElements,
-  Component,
-  BaseProps,
-  BasePropsWithChildren,
-  Children
-} from "./jsx-runtime/types"
+import type { BasePropsWithChildren, Children } from "./jsx-runtime/types.js"
 
 /**
  * Global TypeScript JSX declarations for aisx
